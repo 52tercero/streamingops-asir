@@ -1,66 +1,153 @@
-﻿# Informe técnico: Arquitectura Docker Compose, resolución de incidencias y validación de API REST de películas
+﻿# StreamingOps ASIR — API REST de Películas y Cines con Docker, Nginx y MongoDB
 
-## 1. Arquitectura del sistema
-
-El entorno se despliega mediante **Docker Compose** en el proyecto `streamingops-asir`, combinando proxy inverso, réplicas de aplicación y base de datos NoSQL en una red interna:
-
-* **Proxy inverso y balanceador (`portero` — `nginx:alpine`):** Expone el puerto `8080` en el host (`0.0.0.0:8080->80/tcp`) y distribuye el tráfico HTTP entrante hacia las réplicas de la API.
-* **Réplicas de la API (`api1` y `api2` — Node.js / Express.js / Mongoose):** Aplicaciones REST en ES Modules (`import` / `export`) que exponen un endpoint de salud en `/health` y montan el router de películas bajo el prefijo `/api/v1` en `src/server.js`.
-* **Base de datos (`nevera` — `mongo:7.0`):** Instancia de MongoDB en el puerto `27017` que almacena la colección de películas con esquema definido en `src/models/Movie.js` (`title`, `director`, `year`, `genre` y marcas `timestamps: true`).
+API REST construida con **Node.js**, **Express** (ES Modules) y **Mongoose** sobre **MongoDB**, desplegada mediante **Docker Compose** con balanceo de carga a través de **Nginx** en el puerto `8080`. Gestiona el catálogo de películas (`Movie`) y la cartelera de cines (`Cinema`) mediante referencias pobladas (`populate('movies')`).
 
 ---
 
-## 2. Incidencias técnicas y resolución
+## Arquitectura del sistema
 
-Durante el arranque y la validación de las réplicas se resolvieron los siguientes fallos:
+El entorno se orquesta con Docker Compose e integra cuatro servicios principales:
 
-1. **Identificadores duplicados en módulos ES (`SyntaxError: Identifier 'MovieModel' has already been declared`):**
-   * *Causa:* Declaraciones o importaciones repetidas de `MovieModel` al editar `src/controllers/movieController.js` y archivos relacionados.
-   * *Solución:* Se reescribió el controlador con una única importación de `MovieModel` y se validó la sintaxis de todos los archivos `.js` de `src/` mediante `node --check`.
-
-2. **Exportación por defecto ausente en el router (`SyntaxError: The requested module './routes/movieRoutes.js' does not provide an export named 'default'`):**
-   * *Causa:* `src/server.js` importaba `movieRoutes` como exportación por defecto, pero `src/routes/movieRoutes.js` no exponía `export default router;`.
-   * *Solución:* Se definió y exportó por defecto el `Router()` con todas las rutas de consulta y creación de películas.
-
-3. **Caracteres residuales de PowerShell en archivo fuente (`SyntaxError: Invalid or unexpected token`):**
-   * *Causa:* Restos de delimitadores here-string (`@'`) en la primera línea de `src/routes/movieRoutes.js` tras operaciones de escritura.
-   * *Solución:* Se limpió el archivo, se verificó con `node --check` en toda la carpeta `src/` y se reconstruyeron las imágenes con `docker compose up -d --build`, quedando `nevera`, `portero`, `api1` y `api2` operativos.
-
-4. **Ruta `404 Not Found` al consultar el catálogo sin prefijo de versión:**
-   * *Causa:* Las peticiones iniciales apuntaban a `http://localhost:8080/movies/...`, mientras que Express monta `movieRoutes` en `app.use('/api/v1', movieRoutes)`.
-   * *Solución:* Se ajustaron las peticiones en `pruebas.http` al prefijo `/api/v1/movies/...` y `/health`.
-
----
-
-## 3. Carga de datos y verificación de endpoints
-
-La población inicial se realizó ejecutando `src/seeds/movies.seed.js` dentro de una réplica (`api1`), insertando las 6 películas base en MongoDB.
-
-### Endpoints verificados (`pruebas.http`)
-
-| Endpoint | Método | Propósito | Resultado esperado |
+| Servicio / Rol | Imagen / Tecnología | Función | Puerto |
 | :--- | :--- | :--- | :--- |
-| `/health` | `GET` | Estado del servicio y balanceo entre réplicas (`api1` / `api2`) | `200 OK` con `status` y `restaurante` |
-| `/api/v1/movies` | `GET` | Listar todas las películas | `200 OK` con 6 documentos |
-| `/api/v1/movies/id/:id` | `GET` | Consultar película por `_id` de MongoDB | `200 OK` si existe; `404` si no existe |
-| `/api/v1/movies/title/:title` | `GET` | Filtrar por título exacto (ej. `The Matrix`) | `200 OK` con el documento coincidente |
-| `/api/v1/movies/genre/:genre` | `GET` | Filtrar por género (ej. `Animación`) | `200 OK` con películas del género |
-| `/api/v1/movies/year/:year` | `GET` | Películas posteriores al año indicado (`$gt`, ej. `2010`) | `200 OK` con `year` mayor que `2010` |
+| **`portero`** | `nginx` | Proxy inverso y balanceador de carga hacia las réplicas de la API. | `8080` (`80` interno) |
+| **`api1`** | Node.js + Express | Réplica 1 de la API REST conectada a MongoDB. | Interno (`3000`) |
+| **`api2`** | Node.js + Express | Réplica 2 de la API REST conectada a MongoDB. | Interno (`3000`) |
+| **`nevera`** | `mongo:7.0` | Base de datos documental para colecciones de películas y cines. | `27017` |
 
-### Evidencia de respuesta (`GET /api/v1/movies/title/The Matrix`)
+Todas las peticiones externas entran por `http://localhost:8080` a través de Nginx (`portero`), que distribuye el tráfico entre `api1` y `api2`, ambas conectadas a `nevera`.
 
-La consulta a través de `portero` (`nginx/1.31.10`) en el puerto `8080` devolvió `HTTP/1.1 200 OK` con el documento persistido en MongoDB:
+---
 
-```json
-[
-  {
-    "_id": "6b0b3f89c1670f8973c886a1",
-    "title": "The Matrix",
-    "director": "Hermanas Wachowski",
-    "year": 1999,
-    "genre": "Acción",
-    "__v": 0,
-    "createdAt": "2026-11-28T20:54:33.020Z",
-    "updatedAt": "2026-11-28T20:54:33.020Z"
-  }
-]
+## Estructura del proyecto
+
+```text
+.
+├── docker-compose.yml
+├── pruebas.http
+└── src/
+    ├── server.js
+    ├── config/
+    │   └── db.js
+    ├── models/
+    │   ├── Movie.js
+    │   └── Cinema.js
+    ├── controllers/
+    │   ├── movieController.js
+    │   └── cinemaController.js
+    ├── routes/
+    │   ├── movie.routes.js
+    │   └── cinema.routes.js
+    └── seeds/
+        └── cinemas.seed.js
+```
+
+---
+
+## Puesta en marcha
+
+### 1. Levantar y construir los contenedores
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+### 2. Comprobar estado del servicio
+
+```http
+GET http://localhost:8080/health
+```
+
+### 3. Ejecutar el script seed de cines
+
+Asegúrate de tener películas creadas en la colección `movies` antes de lanzar la semilla de cines:
+
+```powershell
+docker compose exec api1 node src/seeds/cinemas.seed.js
+```
+
+---
+
+## Endpoints de la API (`/api/v1`)
+
+### Películas (`/api/v1/movies`)
+
+* `GET /api/v1/movies` — Obtiene todas las películas.
+* `GET /api/v1/movies/id/:id` — Busca una película por su `_id`.
+* `GET /api/v1/movies/title/:title` — Busca películas por título.
+* `GET /api/v1/movies/genre/:genre` — Filtra películas por género.
+* `GET /api/v1/movies/year/:year` — Consulta películas por año (incluyendo filtros comparativos como `$gt`).
+* `POST /api/v1/movies` — Crea una nueva película (`201 Created`).
+* `PUT /api/v1/movies/:id` — Actualiza una película existente por `_id`.
+* `DELETE /api/v1/movies/:id` — Elimina una película por `_id`.
+
+### Cines (`/api/v1/cinemas`)
+
+* `GET /api/v1/cinemas` — Lista todos los cines con las películas pobladas (`populate('movies')`). Admite filtros opcionales por query string (`?location=...`, `?movieId=...`, `?movieTitle=...`).
+* `GET /api/v1/cinemas/location/:location` — Busca cines por ubicación (insensible a mayúsculas).
+* `GET /api/v1/cinemas/movie/:movieId` — Busca cines que proyectan una película concreta por su `_id`.
+* `GET /api/v1/cinemas/:id` — Obtiene un cine por `_id` con sus películas pobladas.
+* `POST /api/v1/cinemas` — Crea un nuevo cine (`201 Created`).
+* `PUT /api/v1/cinemas/:id` — Actualiza los datos de un cine por `_id`.
+* `DELETE /api/v1/cinemas/:id` — Elimina un cine por `_id`.
+* `PUT /api/v1/cinemas/:id/movies/:movieId` — Añade una película existente a la cartelera del cine (`$addToSet`).
+* `DELETE /api/v1/cinemas/:id/movies/:movieId` — Quita una película de la cartelera del cine (`$pull`) sin borrarla de `movies`.
+
+---
+
+## Pruebas con `pruebas.http`
+
+```http
+@baseUrl = http://localhost:8080
+
+### Healthcheck
+GET {{baseUrl}}/health
+
+### Listar películas
+GET {{baseUrl}}/api/v1/movies
+
+### Crear película
+POST {{baseUrl}}/api/v1/movies
+Content-Type: application/json
+
+{
+  "title": "Dune: Parte Dos",
+  "director": "Denis Villeneuve",
+  "year": 2024,
+  "genre": "Ciencia ficción"
+}
+
+### Actualizar película
+PUT {{baseUrl}}/api/v1/movies/<ID_PELICULA>
+Content-Type: application/json
+
+{
+  "year": 2024,
+  "genre": "Aventura"
+}
+
+### Eliminar película
+DELETE {{baseUrl}}/api/v1/movies/<ID_PELICULA>
+
+### Listar cines poblados
+GET {{baseUrl}}/api/v1/cinemas
+
+### Filtrar cines por ubicación
+GET {{baseUrl}}/api/v1/cinemas?location=Madrid
+
+### Asignar película a un cine
+PUT {{baseUrl}}/api/v1/cinemas/<ID_CINE>/movies/<ID_PELICULA>
+
+### Quitar película de un cine
+DELETE {{baseUrl}}/api/v1/cinemas/<ID_CINE>/movies/<ID_PELICULA>
+```
+
+---
+
+## Comprobación rápida de sintaxis y logs
+
+```powershell
+Get-ChildItem -Path src -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }
+docker compose logs --tail=30 api1 api2 portero nevera
+```

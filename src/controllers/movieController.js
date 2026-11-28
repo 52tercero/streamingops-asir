@@ -54,3 +54,33 @@ export const createMovie = async (req, res) => {
     return res.status(400).json({ error: err.message });
   }
 };
+
+// Crear una nueva película (POST /api/v1/movies)
+export const updateMovie = async (req, res) => {
+  try {
+    const updatedMovie = await MovieModel.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!updatedMovie) {
+      return res.status(404).json({ message: 'No movie found by this id' });
+    }
+    return res.status(200).json(updatedMovie);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+};
+
+// Eliminar una película por _id (DELETE /api/v1/movies/:id)
+export const deleteMovie = async (req, res) => {
+  try {
+    const deletedMovie = await MovieModel.findByIdAndDelete(req.params.id);
+    if (!deletedMovie) {
+      return res.status(404).json({ message: 'No movie found by this id' });
+    }
+    return res.status(200).json({ message: 'Movie deleted successfully', movie: deletedMovie });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+};

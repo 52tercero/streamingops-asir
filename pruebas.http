@@ -7,7 +7,7 @@ GET {{baseUrl}}/health
 GET {{baseUrl}}/api/v1/movies
 
 ### 2. Obtener película por _id (sustituye <ID_PELICULA> por un _id real devuelto arriba)
-GET {{baseUrl}}/api/v1/movies/id/<ID_PELICULA>
+GET {{baseUrl}}/api/v1/movies/id/6b0b428ec6fa551c8011bece
 
 ### 3. Obtener película por título exacto
 GET {{baseUrl}}/api/v1/movies/title/The Matrix
@@ -17,3 +17,63 @@ GET {{baseUrl}}/api/v1/movies/genre/Animación
 
 ### 5. Obtener películas estrenadas después de un año ($gt)
 GET {{baseUrl}}/api/v1/movies/year/2010
+
+@baseUrl = http://localhost:8080
+
+### Crear película (POST)
+POST {{baseUrl}}/api/v1/movies
+Content-Type: application/json
+
+{
+  "title": "Dune: Parte Dos",
+  "director": "Denis Villeneuve",
+  "year": 2024,
+  "genre": "Ciencia ficción"
+}
+
+### Modificar película por _id (PUT)
+PUT http://localhost:8080/api/v1/movies/6b0b428ec6fa551c8011bece
+Content-Type: application/json
+
+{
+  "year": 2024,
+  "genre": "Aventura"
+}
+
+### Comprobar modificación (GET por ID)
+GET http://localhost:8080/api/v1/movies/id/6b0b428ec6fa551c8011bece
+
+### Eliminar película por _id (DELETE)
+DELETE http://localhost:8080/api/v1/movies/6b0b3f89c1670f8973c886a1
+
+@baseUrl = http://localhost:8080
+
+### Crear un cine
+POST http://localhost:8080/api/v1/cinemas
+Content-Type: application/json
+
+{
+  "name": "Cines Gran Vía",
+  "location": "Madrid",
+  "screens": 8
+}
+
+### O listar los cines existentes
+GET http://localhost:8080/api/v1/cinemas
+
+### Listar películas actuales
+GET http://localhost:8080/api/v1/movies
+
+@baseUrl = http://localhost:8080
+
+### Filtrar cines por ubicación (query)
+GET {{baseUrl}}/api/v1/cinemas?location=Madrid
+
+### Filtrar cines por título de película (query)
+GET {{baseUrl}}/api/v1/cinemas?movieTitle=Matrix
+
+### Buscar cines por ubicación (ruta específica)
+GET {{baseUrl}}/api/v1/cinemas/location/Tenerife
+
+### Buscar cines que proyectan una película por _id
+GET {{baseUrl}}/api/v1/cinemas/movie/<ID_PELICULA_REAL>
