@@ -1,16 +1,19 @@
-﻿### 1. Preguntar al portero si todo va bien
-GET http://localhost/health
+﻿@baseUrl = http://localhost:8080
 
-### 2. Pedir la lista de películas
-GET http://localhost:8080/api/v1/movies
+### Comprobación de salud y balanceo de carga entre réplicas
+GET {{baseUrl}}/health
 
-### 3. Guardar una película nueva en la nevera
-POST http://localhost:8080/api/v1/movies
-Content-Type: application/json
+### 1. Obtener todas las películas
+GET {{baseUrl}}/api/v1/movies
 
-{
-  "title": "Buscando a Nemo",
-  "director": "Andrew Stanton",
-  "year": 2003,
-  "genre": ["Animación", "Aventura"]
-}
+### 2. Obtener película por _id (sustituye <ID_PELICULA> por un _id real devuelto arriba)
+GET {{baseUrl}}/api/v1/movies/id/<ID_PELICULA>
+
+### 3. Obtener película por título exacto
+GET {{baseUrl}}/api/v1/movies/title/The Matrix
+
+### 4. Obtener películas por género
+GET {{baseUrl}}/api/v1/movies/genre/Animación
+
+### 5. Obtener películas estrenadas después de un año ($gt)
+GET {{baseUrl}}/api/v1/movies/year/2010

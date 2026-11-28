@@ -1,29 +1,56 @@
-﻿import { MovieModel } from '../models/Movie.js';
-
-let memoryDB = [
-  { id: '1', title: 'Toy Story', director: 'John Lasseter', year: 1995, genre: ['Animación'] }
-];
+import { MovieModel } from '../models/Movie.js';
 
 export const getMovies = async (req, res) => {
-  if (process.env.DB_TYPE === 'mongo') {
+  try {
     const movies = await MovieModel.find();
     return res.status(200).json(movies);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
   }
-  return res.status(200).json(memoryDB);
+};
+
+export const getMovieById = async (req, res) => {
+  try {
+    const movie = await MovieModel.findById(req.params.id);
+    if (!movie) return res.status(404).json({ message: 'No movie found by this id' });
+    return res.status(200).json(movie);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+export const getMovieByTitle = async (req, res) => {
+  try {
+    const movies = await MovieModel.find({ title: req.params.title });
+    return res.status(200).json(movies);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+export const getMoviesByGenre = async (req, res) => {
+  try {
+    const movies = await MovieModel.find({ genre: req.params.genre });
+    return res.status(200).json(movies);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+export const getMoviesByYear = async (req, res) => {
+  try {
+    const movies = await MovieModel.find({ year: { $gt: Number(req.params.year) } });
+    return res.status(200).json(movies);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
 };
 
 export const createMovie = async (req, res) => {
-  const { title, director, year, genre } = req.body;
-  if (!title || !director || !year) {
-    return res.status(400).json({ error: '¡Faltan datos de la película!' });
-  }
-
-  if (process.env.DB_TYPE === 'mongo') {
-    const newMovie = await MovieModel.create({ title, director, year, genre });
+  try {
+    const newMovie = await MovieModel.create(req.body);
     return res.status(201).json(newMovie);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
   }
-
-  const newMovie = { id: String(Date.now()), title, director, year, genre: genre || [] };
-  memoryDB.push(newMovie);
-  return res.status(201).json(newMovie);
 };
