@@ -131,26 +131,8 @@ Si se detiene una de las réplicas (`docker compose stop api1`), el balanceador 
 
 ---
 
-## 5. Seguridad, Hardening y Automatización SSL/TLS
 
-### 5.1. Hardening de Contenedores y Red
-* **Principio de mínimo privilegio:** El `Dockerfile` incluye la directiva `USER node` para evitar que la aplicación se ejecute como `root` dentro del contenedor.
-* **Aislamiento de red:** Únicamente el proxy inverso (`portero`) expone puertos hacia el exterior. Tanto `api1`, `api2` como `nevera` se comunican exclusivamente a través de la red privada interna creada por Docker Compose.
-* **Configuración de solo lectura:** El archivo `nginx.conf` se monta en el contenedor con el modificador `:ro` (*Read-Only*).
-
-### 5.2. Automatización de Certificados SSL/TLS (Let's Encrypt + DuckDNS)
-Para asegurar las comunicaciones mediante HTTPS sin necesidad de abrir puertos entrantes durante la validación, se configuró **Certbot** utilizando el reto **DNS-01** contra el dominio dinámico `proy-seguridad-123.duckdns.org`:
-
-1. **Scripts de Hooks (`chmod 700`):**
-   * `auth.sh`: Crea dinámicamente el registro DNS `TXT` con el token de validación mediante la API de DuckDNS.
-   * `cleanup.sh`: Elimina el registro `TXT` una vez emitida o renovada la clave pública.
-2. **Renovación Desatendida:**
-   * Se registró el servicio `certbot.timer` en `systemd` (ejecución programada dos veces al día).
-   * Validado exitosamente mediante simulación con `sudo certbot renew --dry-run`.
-
----
-
-## 6. Resolución de Incidencias Durante el Despliegue (Troubleshooting)
+## 5. Resolución de Incidencias Durante el Despliegue (Troubleshooting)
 
 Durante la fase de puesta en marcha se diagnosticaron y resolvieron tres incidencias reales propias de entornos de producción:
 
