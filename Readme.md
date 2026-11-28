@@ -7,7 +7,7 @@
 
 ## 1. Resumen Ejecutivo y Arquitectura del Sistema
 
-El proyecto **StreamingOps ASIR** implementa una arquitectura de servicios web altamente disponible, escalable y segura basada en contenedores Docker. El objetivo es desplegar una API RESTful para la gestión de un catálogo cinematográfico garantizando la **tolerancia a fallos**, la **persistencia de datos** y el **cifrado de comunicaciones extremo a extremo**.
+El proyecto **StreamingOps ASIR** implementa una arquitectura de servicios web altamente disponible, escalable y segura basada en contenedores Docker. El objetivo es desplegar una API RESTful para la gestión de un catálogo cinematográfico garantizando la **tolerancia a fallos** y la **persistencia de datos** 
 
 ### Diagrama de Arquitectura
 
