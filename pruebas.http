@@ -1,0 +1,16 @@
+﻿### 1. Preguntar al portero si todo va bien
+GET http://localhost/health
+
+### 2. Pedir la lista de películas
+GET http://localhost:8080/api/v1/movies
+
+### 3. Guardar una película nueva en la nevera
+POST http://localhost:8080/api/v1/movies
+Content-Type: application/json
+
+{
+  "title": "Buscando a Nemo",
+  "director": "Andrew Stanton",
+  "year": 2003,
+  "genre": ["Animación", "Aventura"]
+}
