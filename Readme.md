@@ -1,4 +1,4 @@
-﻿# 🎬 StreamingOps ASIR — Infraestructura de Microservicios, Balanceo de Carga y Automatización SSL/TLS
+﻿# 🎬 StreamingOps ASIR — Infraestructura de Microservicios y Balanceo de Carga
 
 **Ciclo Formativo:** Administración de Sistemas Informáticos en Red (2º ASIR)  
 **Arquitectura:** API REST Node.js + MongoDB + Nginx Reverse Proxy + Docker Compose + Certbot (DNS-01)
