@@ -163,3 +163,28 @@ DELETE {{baseUrl}}/api/v1/cinemas/<ID_CINE>/movies/<ID_PELICULA>
 Get-ChildItem -Path src -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }
 docker compose logs --tail=30 api1 api2 portero nevera
 ```
+## Capturas de las pruebas
+
+* **Listado de películas (`GET /api/v1/movies`):**
+  ![Listado de películas](./capturas/01-get-movies.png)
+
+* **Búsqueda por ID (`GET /api/v1/movies/id/:id`):**
+  ![Get por ID](./capturas/02-get-by-id.png)
+
+* **Búsqueda por título (`GET /api/v1/movies/title/:title`):**
+  ![Búsqueda por título](./capturas/03-get-title.png)
+
+* **Búsqueda por género (`GET /api/v1/movies/genre/:genre`):**
+  ![Búsqueda por género](./capturas/04-get-genre.png)
+
+* **Búsqueda por año (`GET /api/v1/movies/year/:year`):**
+  ![Búsqueda por año](./capturas/05-get-year.png)
+
+* **Crear película (`POST /api/v1/movies`):**
+  ![POST película](./capturas/06-post-movie.png)
+
+* **Modificar película (`PUT /api/v1/movies/:id`):**
+  ![PUT película](./capturas/07-put-movie.png)
+
+* **Eliminar película (`DELETE /api/v1/movies/:id`):**
+  ![DELETE película](./capturas/08-delete-movie.png)

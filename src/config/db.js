@@ -1,7 +1,7 @@
 ﻿import mongoose from 'mongoose';
 
 export async function connectDB() {
-  const dbType = process.env.DB_TYPE || 'memory';
+  const dbType = process.env.DB_TYPE || 'mongo';
 
   if (dbType === 'mongo') {
     await mongoose.connect(process.env.MONGO_URI);
