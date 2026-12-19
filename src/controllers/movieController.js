@@ -15,7 +15,7 @@ export const getMovieById = async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
   return res.status(400).json({ error: 'El formato del ID no es válido' });
 
-  }
+    }
     const movie = await MovieModel.findById(req.params.id);
     if (!movie) return res.status(404).json({ message: 'No movie found by this id' });
     return res.status(200).json(movie);
